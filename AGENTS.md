@@ -8,7 +8,7 @@ Node.js 24.
 ## Commands
 
 - `npm ci --ignore-scripts`, then `npm run lint`, `npm run typecheck`, `npm run build`, `npm test`,
-  `npm run notices:check`. The tests start the built file, so build after every change in `src/`.
+  `npm run notices:check`, `npm run release:check`. The tests start the built file, so build after every change in `src/`.
 - `npm run build:check` builds again and fails when `dist/` is not what is committed.
 - `actionlint`, `zizmor --persona=pedantic .` and `shellcheck scripts/*.sh` before a pull request.
 - `.github/workflows/example.yml` runs the released `@v1` on production. Start it by hand; its secret
@@ -39,8 +39,15 @@ Node.js 24.
   without a new first number.
 - Shell scripts start with a usage comment and run `set -euo pipefail`.
 - Conventional Commits; a `feat` or `fix` on `main` releases `v<version>` and moves `v<major>`
-  (`.releaserc.json`, `scripts/move-major-tag.sh`). Never move a version tag by hand. A commit that is marked as breaking
-  stops the release: a person decides about a new first number.
+  (`scripts/release/plan.mjs`, `.github/workflows/release.yml`) once all of `test.yml` is green. Never move a version tag
+  by hand. A commit that is marked as breaking stops the release: a person decides about a new first number. What a person
+  writes about a version goes into `release-notes/<version>.md`.
+- **Same source, same file:** a release is built by `scripts/release/in-container.sh <version> <folder>`, and on your
+  machine it gives the same bytes. So no date, path or machine may get into `dist/`.
+- **A job that may write installs nothing** and takes no stored secret. Nothing starts a program through `npx`.
+  `npm run release:check` holds that. After a change of an action run `gh actions-lock .github/workflows/<file>`
+  (`github/gh-actions-lock`), which renews `.github/workflows/actions.lock`. `example.yml` stays out of it: it runs the
+  newest `@v1`.
 - No API keys or tokens in the repository, tests or logs; the mock key is `nvt_live_eu_mock`.
 
 ## Layout
@@ -49,8 +56,8 @@ Node.js 24.
 the licences of the packages inside · `src/runner.ts` talking to the runner · `src/marks.ts` red and yellow marks ·
 `src/summary.ts` the table · `src/kept.ts` what the cache holds · `src/github-cache.ts` GitHub's calls for it ·
 `test/mock-api.ts` a small Novitora on this machine, `test/mock-cache.ts` a small cache of GitHub · `test/act.ts` runs
-`dist/index.mjs` against them as a runner would, for `test/action.test.ts` and `test/cache.test.ts` · `scripts/` build, release and CI helpers · `.release/` pinned release
-tools.
+`dist/index.mjs` against them as a runner would, for `test/action.test.ts` and `test/cache.test.ts` ·
+`scripts/` build and CI helpers · `scripts/release/` the number, the build and the parts of a release, with their tests.
 
 ## Ownership, Licence Boundary, and Attribution
 
